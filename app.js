@@ -1,0 +1,525 @@
+"use strict";
+/* Apex Sports Club — Sports Club Management System (Team C3-3)
+   Demo database: browser localStorage. Roles: owner, admin, coach, member. */
+
+const SPORTS = [
+  { name: "Football", icon: "⚽", desc: "Team training, leagues and weekend matches on the main turf." },
+  { name: "Cricket", icon: "🏏", desc: "Batting, bowling and fielding sessions with match practice." },
+  { name: "Badminton", icon: "🏸", desc: "Indoor courts with coaching for beginners to advanced players." },
+  { name: "Basketball", icon: "🏀", desc: "Skills training, 3x3 games and inter-club tournaments." },
+  { name: "Athletics", icon: "🏃", desc: "Sprint, endurance and fitness conditioning on the track." },
+  { name: "Swimming", icon: "🏊", desc: "Learn-to-swim batches and competitive squad training." },
+];
+
+const DEMO = {
+  owner:  { email: "owner@apex.club",  password: "owner123" },
+  admin:  { email: "admin@apex.club",  password: "admin123" },
+  coach:  { email: "coach@apex.club",  password: "coach123" },
+  member: { email: "member@apex.club", password: "member123" },
+};
+
+function seed() {
+  return {
+    users: [
+      { id: 1, name: "Arun Kumar", email: DEMO.owner.email, password: DEMO.owner.password, role: "owner", phone: "9845000001", sport: "-" },
+      { id: 2, name: "Priya Nair", email: DEMO.admin.email, password: DEMO.admin.password, role: "admin", phone: "9845000002", sport: "-" },
+      { id: 3, name: "Ravi Shankar", email: DEMO.coach.email, password: DEMO.coach.password, role: "coach", phone: "9845000003", sport: "Football" },
+      { id: 4, name: "Meena Joseph", email: "meena@apex.club", password: "coach123", role: "coach", phone: "9845000004", sport: "Badminton" },
+      { id: 5, name: "Sai Sujay", email: DEMO.member.email, password: DEMO.member.password, role: "member", phone: "9845000005", sport: "Football" },
+      { id: 6, name: "Safa", email: "safa@apex.club", password: "member123", role: "member", phone: "9845000006", sport: "Badminton" },
+      { id: 7, name: "Sahana", email: "sahana@apex.club", password: "member123", role: "member", phone: "9845000007", sport: "Athletics" },
+      { id: 8, name: "Saksham", email: "saksham@apex.club", password: "member123", role: "member", phone: "9845000008", sport: "Cricket" },
+      { id: 9, name: "Divya Rao", email: "divya@apex.club", password: "member123", role: "member", phone: "9845000009", sport: "Swimming" },
+      { id: 10, name: "Karthik M", email: "karthik@apex.club", password: "member123", role: "member", phone: "9845000010", sport: "Basketball" },
+    ],
+    schedules: [
+      { id: 1, sport: "Football", coach: "Ravi Shankar", day: "Monday", time: "06:00", venue: "Main Turf", level: "All levels" },
+      { id: 2, sport: "Football", coach: "Ravi Shankar", day: "Wednesday", time: "06:00", venue: "Main Turf", level: "Advanced" },
+      { id: 3, sport: "Badminton", coach: "Meena Joseph", day: "Tuesday", time: "17:30", venue: "Indoor Court 1", level: "Beginner" },
+      { id: 4, sport: "Cricket", coach: "Ravi Shankar", day: "Saturday", time: "07:00", venue: "Cricket Ground", level: "All levels" },
+      { id: 5, sport: "Athletics", coach: "Meena Joseph", day: "Friday", time: "06:30", venue: "Running Track", level: "All levels" },
+      { id: 6, sport: "Swimming", coach: "Meena Joseph", day: "Sunday", time: "08:00", venue: "Pool", level: "Beginner" },
+    ],
+    events: [
+      { id: 1, title: "Inter-Club Football Cup", sport: "Football", date: "2026-12-20", venue: "Main Turf", fee: 200, desc: "Knockout tournament for registered club teams." },
+      { id: 2, title: "Badminton Singles Championship", sport: "Badminton", date: "2026-12-27", venue: "Indoor Court 1", fee: 150, desc: "Singles draw for beginner and advanced categories." },
+      { id: 3, title: "Annual Sports Day", sport: "Athletics", date: "2027-01-10", venue: "Running Track", fee: 0, desc: "Track events, relays and prize distribution for all members." },
+    ],
+    announcements: [
+      { id: 1, title: "New morning football batch", body: "A new 6 AM football batch starts Monday on the Main Turf. Members can view the updated schedule after login.", date: "2026-12-09", by: "Priya Nair (Admin)" },
+      { id: 2, title: "Annual Sports Day registrations open", body: "Registrations for Annual Sports Day are open. Register from the Events page before 5 January.", date: "2026-12-08", by: "Priya Nair (Admin)" },
+    ],
+    registrations: [ { id: 1, eventId: 1, memberId: 5 } ],
+    attendance: [ { id: 1, scheduleId: 1, memberId: 5, date: "2026-12-08", present: true } ],
+    payments: [
+      { id: 1, memberId: 5, plan: "Monthly", amount: 1000, status: "Paid", due: "2027-01-05" },
+      { id: 2, memberId: 6, plan: "Monthly", amount: 1000, status: "Paid", due: "2027-01-06" },
+      { id: 3, memberId: 7, plan: "Quarterly", amount: 2700, status: "Pending", due: "2026-12-15" },
+      { id: 4, memberId: 8, plan: "Monthly", amount: 1000, status: "Pending", due: "2026-12-14" },
+      { id: 5, memberId: 9, plan: "Quarterly", amount: 2700, status: "Paid", due: "2027-02-01" },
+      { id: 6, memberId: 10, plan: "Monthly", amount: 1000, status: "Paid", due: "2027-01-02" },
+    ],
+  };
+}
+
+const KEY = "apexSportsClubDB";
+let db;
+try { db = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch { db = seed(); }
+let session = null;
+try { session = JSON.parse(sessionStorage.getItem("apexSession")); } catch { session = null; }
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+const nextId = (arr) => arr.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+const members = () => db.users.filter((u) => u.role === "member");
+const coaches = () => db.users.filter((u) => u.role === "coach");
+const userById = (id) => db.users.find((u) => u.id === id);
+const fmtDate = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+function toast(msg, err = false) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.className = "toast" + (err ? " err" : "");
+  t.hidden = false;
+  clearTimeout(t._h);
+  t._h = setTimeout(() => (t.hidden = true), 3200);
+}
+
+/* ---------- Navigation ---------- */
+function show(view) {
+  if (view === "dashboard" && !session) view = "login";
+  document.querySelectorAll(".view").forEach((v) => (v.hidden = v.id !== "view-" + view));
+  $("#mainNav").classList.remove("open");
+  window.scrollTo({ top: 0 });
+  if (view === "dashboard") renderDashboard();
+}
+document.addEventListener("click", (e) => {
+  const nav = e.target.closest("[data-nav]");
+  if (nav) { e.preventDefault(); show(nav.dataset.nav); }
+});
+$("#burger").addEventListener("click", () => $("#mainNav").classList.toggle("open"));
+$("#authBtn").addEventListener("click", () => show(session ? "dashboard" : "login"));
+
+function syncAuthUI() {
+  $("#dashLink").hidden = !session;
+  $("#authBtn").textContent = session ? session.name.split(" ")[0] + " · " + session.role : "Login";
+}
+
+/* ---------- Public pages ---------- */
+function renderHome() {
+  $("#heroStats").innerHTML = [
+    [members().length, "Members"], [coaches().length, "Coaches"],
+    [db.schedules.length, "Weekly sessions"], [db.events.length, "Upcoming events"],
+  ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+  const s = db.schedules[0];
+  $("#nextSession").innerHTML = s
+    ? `<p><span class="badge">${esc(s.sport)}</span></p><p><strong>${esc(s.day)} · ${esc(s.time)}</strong><br>${esc(s.venue)} with Coach ${esc(s.coach)}</p>` : "<p>No sessions yet.</p>";
+  const a = db.announcements[0];
+  $("#latestAnnouncement").innerHTML = a ? `<p><strong>${esc(a.title)}</strong><br>${esc(a.body)}</p>` : "<p>No announcements yet.</p>";
+  $("#sportsGrid").innerHTML = SPORTS.map((s) =>
+    `<article class="card"><div class="icon">${s.icon}</div><h3>${s.name}</h3><p>${s.desc}</p>
+     <p><span class="badge">${db.schedules.filter((x) => x.sport === s.name).length} sessions/week</span></p></article>`).join("");
+}
+
+function scheduleCard(s) {
+  return `<article class="card"><span class="badge">${esc(s.sport)}</span>
+    <h3>${esc(s.day)} · ${esc(s.time)}</h3>
+    <p>📍 ${esc(s.venue)}<br>🧑‍🏫 Coach ${esc(s.coach)}<br>🎯 ${esc(s.level)}</p></article>`;
+}
+function renderSchedules() {
+  const q = $("#scheduleSearch").value.toLowerCase(), sport = $("#scheduleSport").value;
+  const list = db.schedules.filter((s) =>
+    (!sport || s.sport === sport) &&
+    (s.sport + s.coach + s.venue + s.day).toLowerCase().includes(q));
+  $("#scheduleGrid").innerHTML = list.length ? list.map(scheduleCard).join("") : `<p class="empty">No training sessions match your search.</p>`;
+}
+
+function eventCard(ev) {
+  const count = db.registrations.filter((r) => r.eventId === ev.id).length;
+  const mine = session && db.registrations.some((r) => r.eventId === ev.id && r.memberId === session.id);
+  let action;
+  if (!session) action = `<button class="btn" data-nav="login">Login to register</button>`;
+  else if (session.role !== "member") action = `<span class="badge">${count} registered</span>`;
+  else if (mine) action = `<button class="btn ghost" data-cancel="${ev.id}">Registered ✓ — Cancel</button>`;
+  else action = `<button class="btn" data-register="${ev.id}">Register</button>`;
+  return `<article class="card"><span class="badge">${esc(ev.sport)}</span>
+    <h3>${esc(ev.title)}</h3>
+    <p>📅 ${fmtDate(ev.date)}<br>📍 ${esc(ev.venue)}<br>🎟️ ${ev.fee ? "₹" + ev.fee : "Free"} · ${count} registered</p>
+    <p>${esc(ev.desc)}</p>${action}</article>`;
+}
+function renderEvents() {
+  const q = $("#eventSearch").value.toLowerCase();
+  const list = db.events.filter((e) => (e.title + e.sport + e.venue).toLowerCase().includes(q));
+  $("#eventGrid").innerHTML = list.length ? list.map(eventCard).join("") : `<p class="empty">No events match your search.</p>`;
+}
+
+function renderAnnouncements() {
+  $("#announcementList").innerHTML = db.announcements.length
+    ? db.announcements.map((a) => `<article class="card"><span class="badge">${fmtDate(a.date)}</span>
+        <h3>${esc(a.title)}</h3><p>${esc(a.body)}</p><p class="hint">Posted by ${esc(a.by)}</p></article>`).join("")
+    : `<p class="empty">No announcements yet.</p>`;
+}
+function renderPublic() { renderHome(); renderSchedules(); renderEvents(); renderAnnouncements(); }
+
+/* ---------- Auth ---------- */
+function setTab(login) {
+  $("#tabLogin").classList.toggle("active", login);
+  $("#tabRegister").classList.toggle("active", !login);
+  $("#loginForm").hidden = !login;
+  $("#registerForm").hidden = login;
+}
+$("#tabLogin").addEventListener("click", () => setTab(true));
+$("#tabRegister").addEventListener("click", () => setTab(false));
+
+document.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", () => {
+  const d = DEMO[b.dataset.demo];
+  setTab(true);
+  $("#loginEmail").value = d.email;
+  $("#loginPassword").value = d.password;
+  $("#demoHint").textContent = `${b.dataset.demo}: ${d.email} / ${d.password} — now tap Sign In.`;
+}));
+
+$("#loginForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const email = $("#loginEmail").value.trim().toLowerCase();
+  const user = db.users.find((u) => u.email.toLowerCase() === email && u.password === $("#loginPassword").value);
+  const msg = $("#loginMsg");
+  if (!user) { msg.textContent = "Invalid email or password. Please try again."; msg.className = "form-msg"; return; }
+  const typedName = $("#loginName").value.trim();
+  if (typedName) { user.name = typedName; save(); }
+  session = { id: user.id, name: user.name, email: user.email, role: user.role };
+  sessionStorage.setItem("apexSession", JSON.stringify(session));
+  msg.textContent = "";
+  syncAuthUI(); renderPublic();
+  toast(`Welcome, ${user.name}! Logged in as ${user.role}.`);
+  show("dashboard");
+});
+
+$("#registerForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const email = $("#regEmail").value.trim().toLowerCase();
+  const msg = $("#regMsg");
+  if (db.users.some((u) => u.email.toLowerCase() === email)) {
+    msg.textContent = "An account with this email already exists. Please sign in."; msg.className = "form-msg"; return;
+  }
+  const user = { id: nextId(db.users), name: $("#regName").value.trim(), email,
+    password: $("#regPassword").value, role: "member",
+    phone: $("#regPhone").value.trim(), sport: $("#regSport").value };
+  db.users.push(user);
+  db.payments.push({ id: nextId(db.payments), memberId: user.id, plan: "Monthly", amount: 1000, status: "Pending", due: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) });
+  save();
+  msg.textContent = "Account created! Please sign in with your email and password.";
+  msg.className = "form-msg good";
+  e.target.reset();
+  setTab(true);
+  $("#loginEmail").value = email;
+});
+
+function logout() {
+  session = null;
+  sessionStorage.removeItem("apexSession");
+  syncAuthUI(); renderPublic();
+  toast("Logged out successfully.");
+  show("home");
+}
+$("#logoutBtn").addEventListener("click", logout);
+
+/* ---------- Event registration (member) ---------- */
+document.addEventListener("click", (e) => {
+  const reg = e.target.closest("[data-register]");
+  const can = e.target.closest("[data-cancel]");
+  if (reg) {
+    const eventId = +reg.dataset.register;
+    if (db.registrations.some((r) => r.eventId === eventId && r.memberId === session.id))
+      return toast("You are already registered for this event.", true);
+    db.registrations.push({ id: nextId(db.registrations), eventId, memberId: session.id });
+    save(); renderPublic(); if (!$("#view-dashboard").hidden) renderDashboard();
+    toast("Registered successfully! See you at the event.");
+  }
+  if (can) {
+    db.registrations = db.registrations.filter((r) => !(r.eventId === +can.dataset.cancel && r.memberId === session.id));
+    save(); renderPublic(); if (!$("#view-dashboard").hidden) renderDashboard();
+    toast("Registration cancelled.");
+  }
+});
+
+/* ---------- Dashboards ---------- */
+const statCards = (arr) => arr.map(([n, l]) => `<div class="stat-card"><b>${n}</b><span>${l}</span></div>`).join("");
+const table = (head, rows) => rows.length
+  ? `<div class="table-wrap"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`
+  : `<p class="empty">Nothing here yet.</p>`;
+
+function renderDashboard() {
+  if (!session) return show("login");
+  $("#dashRole").textContent = session.role + " dashboard";
+  $("#dashTitle").textContent = "Welcome, " + session.name;
+  ({ member: memberDash, coach: coachDash, admin: adminDash, owner: ownerDash })[session.role]();
+}
+
+function memberDash() {
+  const me = userById(session.id);
+  const myEvents = db.registrations.filter((r) => r.memberId === me.id)
+    .map((r) => db.events.find((e) => e.id === r.eventId)).filter(Boolean);
+  const mySessions = db.schedules.filter((s) => s.sport === me.sport);
+  const pay = db.payments.find((p) => p.memberId === me.id);
+  const present = db.attendance.filter((a) => a.memberId === me.id && a.present).length;
+  $("#dashStats").innerHTML = statCards([
+    [mySessions.length, `Weekly ${me.sport} sessions`], [myEvents.length, "Events registered"],
+    [present, "Sessions attended"], [pay ? pay.status : "-", "Membership payment"],
+  ]);
+  $("#dashContent").innerHTML = `
+    <div class="two-col">
+      <div class="panel"><h3>My training schedule (${esc(me.sport)})</h3>
+        ${mySessions.length ? mySessions.map((s) => `<p><strong>${esc(s.day)} ${esc(s.time)}</strong> · ${esc(s.venue)} · Coach ${esc(s.coach)}</p>`).join("") : `<p class="empty">No sessions for your sport yet.</p>`}
+      </div>
+      <div class="panel"><h3>My profile &amp; membership</h3>
+        <p>👤 ${esc(me.name)}<br>✉️ ${esc(me.email)}<br>📱 ${esc(me.phone)}<br>🏅 Sport: ${esc(me.sport)}</p>
+        ${pay ? `<p>Plan: <strong>${esc(pay.plan)}</strong> · ₹${pay.amount} · <span class="badge ${pay.status === "Paid" ? "green" : "red"}">${pay.status}</span><br><span class="hint">Due ${fmtDate(pay.due)}</span></p>` : ""}
+      </div>
+    </div>
+    <div class="panel"><h3>Events — register here</h3><div class="grid cards">${db.events.map(eventCard).join("")}</div></div>
+    <div class="panel"><h3>Latest announcements</h3>
+      ${db.announcements.slice(0, 3).map((a) => `<p><strong>${esc(a.title)}</strong> — ${esc(a.body)}</p>`).join("") || `<p class="empty">No announcements.</p>`}
+    </div>`;
+}
+
+function coachDash() {
+  const me = userById(session.id);
+  const mySessions = db.schedules.filter((s) => s.coach === me.name);
+  const myMembers = members().filter((m) => m.sport === me.sport);
+  $("#dashStats").innerHTML = statCards([
+    [mySessions.length, "My weekly sessions"], [myMembers.length, `My ${me.sport} members`],
+    [db.attendance.filter((a) => mySessions.some((s) => s.id === a.scheduleId)).length, "Attendance records"],
+    [db.events.length, "Upcoming club events"],
+  ]);
+  $("#dashContent").innerHTML = `
+    <div class="two-col">
+      <div class="panel"><h3>My sessions</h3>
+        ${mySessions.length ? mySessions.map((s) => `<p><span class="badge">${esc(s.sport)}</span> <strong>${esc(s.day)} ${esc(s.time)}</strong> · ${esc(s.venue)} · ${esc(s.level)}</p>`).join("") : `<p class="empty">No sessions assigned to you yet. Ask the admin to add one.</p>`}
+      </div>
+      <div class="panel"><h3>Mark attendance</h3>
+        <form id="attendanceForm">
+          <label>Session<select id="attSession" required>${mySessions.map((s) => `<option value="${s.id}">${esc(s.sport)} — ${esc(s.day)} ${esc(s.time)}, ${esc(s.venue)}</option>`).join("")}</select></label>
+          <label>Date<input type="date" id="attDate" required value="${new Date().toISOString().slice(0, 10)}"></label>
+          <div id="attMembers">${myMembers.length ? myMembers.map((m) =>
+            `<label class="check-row"><input type="checkbox" value="${m.id}" checked> ${esc(m.name)} <span class="hint">${esc(m.email)}</span></label>`).join("")
+            : `<p class="empty">No members in your sport yet.</p>`}</div>
+          <button class="btn full" type="submit" ${mySessions.length ? "" : "disabled"}>Save Attendance</button>
+        </form>
+      </div>
+    </div>
+    <div class="panel"><h3>My members</h3>
+      ${table(["Name", "Email", "Phone", "Sport"], myMembers.map((m) =>
+        `<tr><td>${esc(m.name)}</td><td>${esc(m.email)}</td><td>${esc(m.phone)}</td><td>${esc(m.sport)}</td></tr>`))}
+    </div>`;
+  $("#attendanceForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const scheduleId = +$("#attSession").value, date = $("#attDate").value;
+    const checked = [...document.querySelectorAll("#attMembers input:checked")].map((c) => +c.value);
+    let added = 0, skipped = 0;
+    myMembers.forEach((m) => {
+      if (db.attendance.some((a) => a.scheduleId === scheduleId && a.memberId === m.id && a.date === date)) { skipped++; return; }
+      db.attendance.push({ id: nextId(db.attendance), scheduleId, memberId: m.id, date, present: checked.includes(m.id) });
+      added++;
+    });
+    save();
+    toast(added ? `Attendance saved for ${added} member(s).` : "Attendance already marked for this session and date.", !added);
+    renderDashboard();
+  });
+}
+
+function adminDash() {
+  $("#dashStats").innerHTML = statCards([
+    [members().length, "Total members"], [coaches().length, "Coaches"],
+    [db.schedules.length, "Weekly sessions"], [db.registrations.length, "Event registrations"],
+  ]);
+  const sportOpts = SPORTS.map((s) => `<option>${s.name}</option>`).join("");
+  const coachOpts = coaches().map((c) => `<option>${esc(c.name)}</option>`).join("");
+  $("#dashContent").innerHTML = `
+    <div class="panel"><h3>Members</h3>
+      ${table(["Name", "Email", "Phone", "Sport", ""], members().map((m) =>
+        `<tr><td>${esc(m.name)}</td><td>${esc(m.email)}</td><td>${esc(m.phone)}</td><td>${esc(m.sport)}</td>
+         <td><button class="btn danger" data-del-member="${m.id}">Delete</button></td></tr>`))}
+      <h3 class="mt">Add member</h3>
+      <form id="addMemberForm" class="form-grid">
+        <label>Name<input id="amName" required></label>
+        <label>Email<input id="amEmail" type="email" required></label>
+        <label>Phone<input id="amPhone" required pattern="[0-9+ -]{10,15}"></label>
+        <label>Sport<select id="amSport">${sportOpts}</select></label>
+        <button class="btn wide" type="submit">Add Member</button>
+      </form>
+    </div>
+    <div class="two-col">
+      <div class="panel"><h3>Training schedules</h3>
+        ${table(["Sport", "When", "Venue", ""], db.schedules.map((s) =>
+          `<tr><td>${esc(s.sport)}</td><td>${esc(s.day)} ${esc(s.time)}<br><span class="hint">Coach ${esc(s.coach)}</span></td><td>${esc(s.venue)}</td>
+           <td><button class="btn danger" data-del-schedule="${s.id}">Delete</button></td></tr>`))}
+        <h3 class="mt">Add schedule</h3>
+        <form id="addScheduleForm" class="form-grid">
+          <label>Sport<select id="asSport">${sportOpts}</select></label>
+          <label>Coach<select id="asCoach">${coachOpts}</select></label>
+          <label>Day<select id="asDay">${["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map((d) => `<option>${d}</option>`).join("")}</select></label>
+          <label>Time<input id="asTime" type="time" required></label>
+          <label>Venue<input id="asVenue" required placeholder="Main Turf"></label>
+          <label>Level<select id="asLevel"><option>All levels</option><option>Beginner</option><option>Advanced</option></select></label>
+          <button class="btn wide" type="submit">Add Schedule</button>
+        </form>
+      </div>
+      <div>
+        <div class="panel"><h3>Events</h3>
+          ${table(["Event", "Date", "Registered", ""], db.events.map((ev) =>
+            `<tr><td>${esc(ev.title)}</td><td>${fmtDate(ev.date)}</td><td>${db.registrations.filter((r) => r.eventId === ev.id).length}</td>
+             <td><button class="btn danger" data-del-event="${ev.id}">Delete</button></td></tr>`))}
+          <h3 class="mt">Add event</h3>
+          <form id="addEventForm" class="form-grid">
+            <label class="wide">Title<input id="aeTitle" required></label>
+            <label>Sport<select id="aeSport">${sportOpts}</select></label>
+            <label>Date<input id="aeDate" type="date" required></label>
+            <label>Venue<input id="aeVenue" required></label>
+            <label>Fee (₹)<input id="aeFee" type="number" min="0" value="0" required></label>
+            <label class="wide">Description<textarea id="aeDesc" rows="2"></textarea></label>
+            <button class="btn wide" type="submit">Add Event</button>
+          </form>
+        </div>
+        <div class="panel"><h3>Post announcement</h3>
+          <form id="addAnnouncementForm">
+            <label>Title<input id="aaTitle" required></label>
+            <label>Message<textarea id="aaBody" rows="3" required></textarea></label>
+            <button class="btn full" type="submit">Post Announcement</button>
+          </form>
+          ${db.announcements.map((a) => `<p><strong>${esc(a.title)}</strong> <span class="hint">${fmtDate(a.date)}</span>
+            <button class="btn danger" data-del-announcement="${a.id}">Delete</button></p>`).join("")}
+        </div>
+      </div>
+    </div>`;
+  bindAdminForms();
+}
+
+function bindAdminForms() {
+  $("#addMemberForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const email = $("#amEmail").value.trim().toLowerCase();
+    if (db.users.some((u) => u.email.toLowerCase() === email)) return toast("A user with this email already exists.", true);
+    const u = { id: nextId(db.users), name: $("#amName").value.trim(), email, password: "member123",
+      role: "member", phone: $("#amPhone").value.trim(), sport: $("#amSport").value };
+    db.users.push(u);
+    db.payments.push({ id: nextId(db.payments), memberId: u.id, plan: "Monthly", amount: 1000, status: "Pending", due: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) });
+    save(); renderPublic(); renderDashboard();
+    toast(`Member ${u.name} added. Default password: member123`);
+  });
+  $("#addScheduleForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const s = { id: nextId(db.schedules), sport: $("#asSport").value, coach: $("#asCoach").value,
+      day: $("#asDay").value, time: $("#asTime").value, venue: $("#asVenue").value.trim(), level: $("#asLevel").value };
+    const clash = db.schedules.some((x) => x.day === s.day && x.time === s.time &&
+      (x.venue.toLowerCase() === s.venue.toLowerCase() || x.coach === s.coach));
+    if (clash) return toast("Schedule clash: same day/time at this venue or with this coach.", true);
+    db.schedules.push(s); save(); renderPublic(); renderDashboard();
+    toast("Training schedule added and visible to members.");
+  });
+  $("#addEventForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    db.events.push({ id: nextId(db.events), title: $("#aeTitle").value.trim(), sport: $("#aeSport").value,
+      date: $("#aeDate").value, venue: $("#aeVenue").value.trim(), fee: +$("#aeFee").value, desc: $("#aeDesc").value.trim() });
+    save(); renderPublic(); renderDashboard();
+    toast("Event added. Members can now register.");
+  });
+  $("#addAnnouncementForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    db.announcements.unshift({ id: nextId(db.announcements), title: $("#aaTitle").value.trim(),
+      body: $("#aaBody").value.trim(), date: new Date().toISOString().slice(0, 10), by: session.name + " (Admin)" });
+    save(); renderPublic(); renderDashboard();
+    toast("Announcement posted for all members and coaches.");
+  });
+}
+
+function ownerDash() {
+  const paid = db.payments.filter((p) => p.status === "Paid");
+  const revenue = paid.reduce((sum, p) => sum + p.amount, 0);
+  const pending = db.payments.filter((p) => p.status === "Pending").length;
+  $("#dashStats").innerHTML = statCards([
+    [members().length, "Total members"], [coaches().length, "Coaches"],
+    ["₹" + revenue.toLocaleString("en-IN"), "Membership revenue"], [pending, "Payments pending"],
+  ]);
+  const bySport = SPORTS.map((s) => [s.name, members().filter((m) => m.sport === s.name).length]);
+  const max = Math.max(1, ...bySport.map(([, n]) => n));
+  const staff = db.users.filter((u) => u.role !== "member");
+  $("#dashContent").innerHTML = `
+    <div class="two-col">
+      <div class="panel"><h3>Members by sport</h3>
+        ${bySport.map(([name, n]) => `<div class="bar-row"><span>${name}</span><span class="bar"><i style="width:${(n / max) * 100}%"></i></span><b>${n}</b></div>`).join("")}
+        <h3 class="mt">Club overview</h3>
+        <p>📅 ${db.schedules.length} weekly training sessions<br>🏆 ${db.events.length} upcoming events · ${db.registrations.length} registrations<br>📣 ${db.announcements.length} announcements posted<br>✅ ${db.attendance.filter((a) => a.present).length} attendance records marked present</p>
+      </div>
+      <div class="panel"><h3>Staff</h3>
+        ${table(["Name", "Role", "Email"], staff.map((u) =>
+          `<tr><td>${esc(u.name)}</td><td><span class="badge">${esc(u.role)}</span></td><td>${esc(u.email)}</td></tr>`))}
+        <h3 class="mt">Add coach / admin</h3>
+        <form id="addStaffForm" class="form-grid">
+          <label>Name<input id="stName" required></label>
+          <label>Email<input id="stEmail" type="email" required></label>
+          <label>Role<select id="stRole"><option value="coach">Coach</option><option value="admin">Admin</option></select></label>
+          <label>Sport (for coach)<select id="stSport">${SPORTS.map((s) => `<option>${s.name}</option>`).join("")}</select></label>
+          <button class="btn wide" type="submit">Add Staff</button>
+        </form>
+      </div>
+    </div>
+    <div class="panel"><h3>Membership payments</h3>
+      ${table(["Member", "Plan", "Amount", "Status", "Due", ""], db.payments.map((p) => {
+        const m = userById(p.memberId);
+        return `<tr><td>${esc(m ? m.name : "-")}</td><td>${esc(p.plan)}</td><td>₹${p.amount}</td>
+          <td><span class="badge ${p.status === "Paid" ? "green" : "red"}">${p.status}</span></td><td>${fmtDate(p.due)}</td>
+          <td>${p.status === "Pending" ? `<button class="btn ok" data-pay="${p.id}">Mark Paid</button>` : ""}</td></tr>`;
+      }))}
+    </div>`;
+  $("#addStaffForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const email = $("#stEmail").value.trim().toLowerCase();
+    if (db.users.some((u) => u.email.toLowerCase() === email)) return toast("A user with this email already exists.", true);
+    const role = $("#stRole").value;
+    db.users.push({ id: nextId(db.users), name: $("#stName").value.trim(), email,
+      password: role + "123", role, phone: "-", sport: role === "coach" ? $("#stSport").value : "-" });
+    save(); renderPublic(); renderDashboard();
+    toast(`${role} added. Default password: ${role}123`);
+  });
+}
+
+/* ---------- Admin/owner delete + payment actions ---------- */
+document.addEventListener("click", (e) => {
+  const del = (attr, fn, msg) => {
+    const el = e.target.closest(`[data-${attr}]`);
+    if (!el) return false;
+    fn(+el.dataset[attr.replace(/-([a-z])/g, (_, c) => c.toUpperCase())]);
+    save(); renderPublic(); renderDashboard(); toast(msg);
+    return true;
+  };
+  if (del("del-member", (id) => {
+    db.users = db.users.filter((u) => u.id !== id);
+    db.registrations = db.registrations.filter((r) => r.memberId !== id);
+    db.attendance = db.attendance.filter((a) => a.memberId !== id);
+    db.payments = db.payments.filter((p) => p.memberId !== id);
+  }, "Member deleted.")) return;
+  if (del("del-schedule", (id) => { db.schedules = db.schedules.filter((s) => s.id !== id); }, "Schedule deleted.")) return;
+  if (del("del-event", (id) => {
+    db.events = db.events.filter((ev) => ev.id !== id);
+    db.registrations = db.registrations.filter((r) => r.eventId !== id);
+  }, "Event deleted.")) return;
+  if (del("del-announcement", (id) => { db.announcements = db.announcements.filter((a) => a.id !== id); }, "Announcement deleted.")) return;
+  const pay = e.target.closest("[data-pay]");
+  if (pay) {
+    const p = db.payments.find((x) => x.id === +pay.dataset.pay);
+    if (p) { p.status = "Paid"; save(); renderDashboard(); toast("Payment marked as Paid."); }
+  }
+});
+
+/* ---------- Init ---------- */
+$("#scheduleSport").innerHTML = `<option value="">All sports</option>` + SPORTS.map((s) => `<option>${s.name}</option>`).join("");
+$("#regSport").innerHTML = SPORTS.map((s) => `<option>${s.name}</option>`).join("");
+$("#scheduleSearch").addEventListener("input", renderSchedules);
+$("#scheduleSport").addEventListener("change", renderSchedules);
+$("#eventSearch").addEventListener("input", renderEvents);
+save();
+syncAuthUI();
+renderPublic();
+show("home");
