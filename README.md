@@ -9,10 +9,13 @@ Sports clubs need a centralized platform for members, training schedules, events
 https://saisujay-prog.github.io/sports-club-management-system/
 Source: https://github.com/SAISUJAY-PROG/sports-club-management-system
 
-## How to run locally
-Open `index.html` in any browser. No server or internet needed.
-Data is stored in the browser's localStorage, so changes you make (new members,
-schedules, events, registrations, attendance, payments) stay saved on that browser.
+## How to run
+Use the live link above (internet needed for Supabase). The site loads its data
+from Supabase (PostgreSQL) and syncs changes back, so a schedule added by the
+admin on one laptop is visible to a member on another phone. localStorage is
+only a fallback cache so the demo still opens if the network/Supabase is down.
+You can also open `index.html` locally; without internet it runs on that
+fallback demo data.
 
 ## Demo accounts (tap a role button on the login page to auto-fill)
 | Role   | Email            | Password  |
@@ -46,16 +49,22 @@ staff added by the owner get `coach123` / `admin123`.
 6. Member 3 explains the test cases. Member 1 handles viva.
 
 ## Files
-- `index.html` — pages and layout
-- `style.css` — styling (responsive, mobile menu)
-- `app.js` — logic, role-based dashboards, localStorage database
+- `index.html` — home, training, events, announcements, reviews, dashboards
+- `login.html` / `login.js` — separate login page (sign in, create account, forgot password)
+- `admin.html` / `admin.js` — admin-only login + dashboard
+- `style.css` — styling (responsive, animated theme)
+- `app.js` — logic, role-based dashboards, Supabase load/sync + local fallback
+- `supabase-config.js` / `supabase-schema.sql` — live Supabase connection + tables/RLS
 - `schema.sql` — relational database design for the viva/report
-- `TEST_CASES.md` — 20 test cases
+- `TEST_CASES.md` — 38 test cases
+- `VIVA_AND_DEMO_GUIDE.md` — one sheet per team role: problem, demo script, testing, viva
 
-## Note for viva
-This demo stores data in localStorage to run anywhere without a server.
-In production the same tables (`schema.sql`) would live in MySQL/PostgreSQL,
-passwords would be hashed, and role checks would also run on the server.
+## Note for viva (say it exactly like this)
+Data lives in Supabase (PostgreSQL) with Row Level Security, and sign-in uses
+Supabase Auth. localStorage is only an offline fallback cache. WhatsApp/Gmail
+alerts are ready-made messages the user taps to send; fully automatic sending
+needs a WhatsApp Business API / mail service, which the webhook setting in the
+admin dashboard is there to connect.
 
 ## New features (v2)
 - **Login window:** clicking Login opens a popup login window (demo role buttons inside).
@@ -81,7 +90,7 @@ passwords would be hashed, and role checks would also run on the server.
   Yearly ₹9,600), top reviews and contact section.
 
 ## v3 — contrasting design, pages, Supabase
-- New high-contrast design: white/light background, deep navy header and hero,
+- New high-contrast design: light background, deep navy header and hero,
   vivid orange buttons, yellow/green accents, strong borders and shadows.
 - Clear separate pages in the top menu and footer: Home Page (`index.html`),
   **Login Page (`login.html`)**, Admin Login Page (`admin.html`), Reviews, Events, Training.
