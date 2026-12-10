@@ -5,7 +5,11 @@ Team **C3-3**: Safa (R25EJ127) · Sahana (R25EJ128) · Sai (R25EJ129) · Saksham
 ## Problem statement
 Sports clubs need a centralized platform for members, training schedules, events, and communication.
 
-## How to run
+## Live website
+https://saisujay-prog.github.io/sports-club-management-system/
+Source: https://github.com/SAISUJAY-PROG/sports-club-management-system
+
+## How to run locally
 Open `index.html` in any browser. No server or internet needed.
 Data is stored in the browser's localStorage, so changes you make (new members,
 schedules, events, registrations, attendance, payments) stay saved on that browser.
