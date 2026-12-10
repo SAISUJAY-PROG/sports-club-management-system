@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login Page — Apex Sports Club</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="logo">A</span><span>Apex Sports Club<small>Sports Club Management System</small></span></a>
+  <button class="burger" id="burger" aria-label="Menu">☰</button>
+  <nav id="mainNav">
+    <a href="index.html">Home Page</a>
+    <a href="login.html">Login Page</a>
+    <a href="admin.html">Admin Login</a>
+    <a href="index.html#reviews">Reviews</a>
+  </nav>
+</header>
+
+<main>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="icon center">🔐</div>
+      <h1 class="auth-title center" style="font-size:2rem">Login Page</h1>
+      <p class="hint center">One login for <strong>Member · Coach · Admin · Owner</strong>.<br>
+      <span class="db-status off" id="dbStatus">Database: checking…</span></p>
+
+      <div class="tabs">
+        <button id="tabLogin" class="tab active">Sign In</button>
+        <button id="tabRegister" class="tab">Create Account</button>
+      </div>
+
+      <form id="loginForm">
+        <label>Full name <span class="hint">(optional)</span><input id="loginName" autocomplete="name" placeholder="Your name"></label>
+        <label>Email<input id="loginEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+        <label>Password<input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Your password"></label>
+        <button class="btn big full" type="submit">Sign In</button>
+        <p class="center"><a href="#" id="showForgot" class="link">Forgot password?</a></p>
+        <p class="form-msg" id="loginMsg"></p>
+      </form>
+
+      <form id="registerForm" hidden>
+        <label>Full name<input id="regName" required autocomplete="name" placeholder="Your full name"></label>
+        <label>Email<input id="regEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+        <label>Phone (WhatsApp number)<input id="regPhone" required pattern="[0-9+ -]{10,15}" placeholder="10-digit mobile number"></label>
+        <label>Preferred sport
+          <select id="regSport"><option>Football</option><option>Cricket</option><option>Badminton</option><option>Basketball</option><option>Athletics</option><option>Swimming</option></select>
+        </label>
+        <label>Password<input id="regPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="Minimum 6 characters"></label>
+        <button class="btn big full" type="submit">Create Member Account</button>
+        <p class="form-msg" id="regMsg"></p>
+      </form>
+
+      <div id="forgotBox" hidden>
+        <h3>Forgot password</h3>
+        <form id="forgotForm">
+          <label>Email<input id="forgotEmail" type="email" required placeholder="you@example.com"></label>
+          <button class="btn big full" type="submit">Send Reset Code</button>
+          <p class="form-msg" id="forgotMsg"></p>
+        </form>
+        <div id="resetBox" hidden>
+          <p class="demo-code">Demo reset code: <strong id="resetCodeShown"></strong><br>
+          <span class="hint">Also sent as a ready-made WhatsApp/Gmail message below.</span></p>
+          <div class="demo-btns">
+            <a class="btn ok-link" id="resetWhatsApp" target="_blank" rel="noopener">💬 WhatsApp code</a>
+            <a class="btn ghost ok-link" id="resetGmail" target="_blank" rel="noopener">✉️ Gmail code</a>
+          </div>
+          <form id="resetForm" class="mt-form">
+            <label>Reset code<input id="resetCode" required pattern="[0-9]{6}" placeholder="6-digit code"></label>
+            <label>New password<input id="resetPassword" type="password" required minlength="6"></label>
+            <button class="btn big full" type="submit">Set New Password</button>
+            <p class="form-msg" id="resetMsg"></p>
+          </form>
+        </div>
+      </div>
+
+      <div class="demo-box">
+        <p><strong>Demo accounts</strong> — tap a role to fill the login:</p>
+        <div class="demo-btns">
+          <button data-demo="owner">👑 Owner</button>
+          <button data-demo="admin">🛠️ Admin</button>
+          <button data-demo="coach">🧑‍🏫 Coach</button>
+          <button data-demo="member">🏃 Member</button>
+        </div>
+        <p class="hint" id="demoHint"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-links">
+    <a href="index.html">Home Page</a>
+    <a href="login.html">Login Page</a>
+    <a href="admin.html">Admin Login Page</a>
+    <a href="index.html#reviews">Reviews Page</a>
+    <a href="index.html#events">Events Page</a>
+  </div>
+</main>
+
+<footer>
+  <p><strong>Apex Sports Club</strong> · Login Page</p>
+  <p>Team C3-3 — Safa (R25EJ127) · Sahana (R25EJ128) · Sai (R25EJ129) · Saksham (R25EJ130)</p>
+</footer>
+
+<div class="modal-backdrop" id="alertModal" hidden>
+  <div class="modal" role="dialog" aria-label="Login alert">
+    <div class="icon center">✅</div>
+    <h2 class="auth-title center" id="alertTitle">Login successful</h2>
+    <p class="hint center" id="alertText"></p>
+    <div class="stack">
+      <a class="btn big full center-link" id="alertWhatsApp" target="_blank" rel="noopener">💬 Get this alert on WhatsApp</a>
+      <a class="btn big ghost full center-link" id="alertGmail" target="_blank" rel="noopener">✉️ Get this alert on Gmail</a>
+      <a class="btn big full center-link" href="index.html#dashboard">Go to my dashboard →</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="login.js"></script>
+</body>
+</html>

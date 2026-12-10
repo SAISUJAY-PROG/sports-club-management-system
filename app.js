@@ -85,13 +85,23 @@ try { db = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch { db = seed(
   const fresh = seed();
   for (const k of Object.keys(fresh)) if (db[k] === undefined) db[k] = fresh[k];
   db.settings = { ...fresh.settings, ...(db.settings || {}) };
+  try {
+    const pending = JSON.parse(localStorage.getItem("apexPendingRegistration"));
+    if (pending && !db.users.some((u) => u.email.toLowerCase() === pending.email.toLowerCase())) {
+      db.users.push(pending);
+      db.payments.push({ id: pending.id + 1, memberId: pending.id, plan: "Monthly", amount: 1000,
+        status: "Pending", due: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) });
+    }
+    localStorage.removeItem("apexPendingRegistration");
+  } catch {}
 }
 let session = null;
 try { session = JSON.parse(sessionStorage.getItem("apexSession")); } catch { session = null; }
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+const saveLocal = () => localStorage.setItem(KEY, JSON.stringify(db));
+function save() { saveLocal(); scheduleSupabaseSync(); }
 const nextId = (arr) => arr.reduce((m, x) => Math.max(m, x.id), 0) + 1;
 const members = () => db.users.filter((u) => u.role === "member");
 const coaches = () => db.users.filter((u) => u.role === "coach");
@@ -105,6 +115,127 @@ function toast(msg, err = false) {
   t.hidden = false;
   clearTimeout(t._h);
   t._h = setTimeout(() => (t.hidden = true), 3200);
+}
+
+/* ---------- Supabase connection (cloud database + auth) ---------- */
+let sb = null;
+{
+  const cfg = window.SUPABASE_CONFIG || {};
+  if (cfg.url && !cfg.url.includes("YOUR-PROJECT") && window.supabase) {
+    sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+  }
+}
+function setDbStatus(text, ok) {
+  const el = document.querySelector("#dbStatus");
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle("off", !ok);
+}
+const SB_TABLES = {
+  profiles: {
+    get: () => db.users.map((u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, phone: u.phone, sport: u.sport })),
+    set: (rows) => {
+      const localPw = Object.fromEntries(db.users.map((u) => [u.email.toLowerCase(), u.password]));
+      const demoPw = Object.fromEntries(Object.values(DEMO).map((d) => [d.email, d.password]));
+      db.users = rows.map((r) => ({ ...r, password: localPw[r.email.toLowerCase()] || demoPw[r.email.toLowerCase()] || "member123" }));
+    },
+  },
+  schedules: { get: () => db.schedules, set: (rows) => (db.schedules = rows) },
+  events: {
+    get: () => db.events.map((e) => ({ id: e.id, title: e.title, sport: e.sport, event_date: e.date, venue: e.venue, fee: e.fee, description: e.desc })),
+    set: (rows) => (db.events = rows.map((r) => ({ id: r.id, title: r.title, sport: r.sport, date: r.event_date, venue: r.venue, fee: +r.fee, desc: r.description }))),
+  },
+  announcements: {
+    get: () => db.announcements.map((a) => ({ id: a.id, title: a.title, body: a.body, posted_on: a.date, posted_by: a.by })),
+    set: (rows) => (db.announcements = rows.map((r) => ({ id: r.id, title: r.title, body: r.body, date: r.posted_on, by: r.posted_by }))),
+  },
+  reviews: {
+    get: () => db.reviews.map((r) => ({ id: r.id, name: r.name, sport: r.sport, rating: r.rating, body: r.text, review_date: r.date })),
+    set: (rows) => (db.reviews = rows.map((r) => ({ id: r.id, name: r.name, sport: r.sport, rating: r.rating, text: r.body, date: r.review_date }))),
+  },
+  registrations: {
+    get: () => db.registrations.map((r) => ({ id: r.id, event_id: r.eventId, member_id: r.memberId })),
+    set: (rows) => (db.registrations = rows.map((r) => ({ id: r.id, eventId: r.event_id, memberId: r.member_id }))),
+  },
+  attendance: {
+    get: () => db.attendance.map((a) => ({ id: a.id, schedule_id: a.scheduleId, member_id: a.memberId, att_date: a.date, present: a.present })),
+    set: (rows) => (db.attendance = rows.map((r) => ({ id: r.id, scheduleId: r.schedule_id, memberId: r.member_id, date: r.att_date, present: r.present }))),
+  },
+  payments: {
+    get: () => db.payments.map((p) => ({ id: p.id, member_id: p.memberId, plan: p.plan, amount: p.amount, status: p.status, due_date: p.due })),
+    set: (rows) => (db.payments = rows.map((r) => ({ id: r.id, memberId: r.member_id, plan: r.plan, amount: +r.amount, status: r.status, due: r.due_date }))),
+  },
+  notifications: {
+    get: () => db.notifications.map((n) => ({ id: n.id, type: n.type, user_name: n.user, email: n.email, message: n.message, created_at: n.time })),
+    set: (rows) => (db.notifications = rows.map((r) => ({ id: r.id, type: r.type, user: r.user_name, email: r.email, message: r.message, time: r.created_at }))),
+  },
+  settings: {
+    get: () => [{ id: 1, club_whatsapp: db.settings.clubWhatsApp, club_gmail: db.settings.clubGmail, webhook_url: db.settings.webhookUrl }],
+    set: (rows) => { if (rows[0]) db.settings = { clubWhatsApp: rows[0].club_whatsapp || "", clubGmail: rows[0].club_gmail || "", webhookUrl: rows[0].webhook_url || "" }; },
+  },
+};
+let sbSyncTimer = null, sbSyncing = false;
+function scheduleSupabaseSync() {
+  if (!sb) return;
+  clearTimeout(sbSyncTimer);
+  sbSyncTimer = setTimeout(syncToSupabase, 700);
+}
+async function syncToSupabase() {
+  if (!sb || sbSyncing) return;
+  sbSyncing = true;
+  try {
+    for (const [table, map] of Object.entries(SB_TABLES)) {
+      const rows = map.get();
+      if (rows.length) {
+        const { error } = await sb.from(table).upsert(rows);
+        if (error) throw error;
+      }
+      const { data: existing } = await sb.from(table).select("id");
+      const keep = new Set(rows.map((r) => r.id));
+      const remove = (existing || []).map((r) => r.id).filter((id) => !keep.has(id));
+      if (remove.length) await sb.from(table).delete().in("id", remove);
+    }
+    setDbStatus("☁️ Database: Supabase connected & synced", true);
+  } catch (err) {
+    console.warn("Supabase sync failed", err);
+    setDbStatus("☁️ Database: Supabase (sync pending — check connection)", false);
+  } finally { sbSyncing = false; }
+}
+async function initSupabase() {
+  if (!sb) { setDbStatus("Database: local demo (Supabase connecting…)", false); return; }
+  try {
+    const results = await Promise.all(Object.keys(SB_TABLES).map(async (table) => {
+      const { data, error } = await sb.from(table).select("*");
+      if (error) throw error;
+      return [table, data || []];
+    }));
+    const byTable = Object.fromEntries(results);
+    if (!byTable.profiles.length) {
+      await syncToSupabase();           // first run: upload seed data
+    } else {
+      for (const [table, map] of Object.entries(SB_TABLES)) map.set(byTable[table]);
+      db.announcements.sort((a, b) => b.id - a.id);
+      db.notifications.sort((a, b) => new Date(b.time) - new Date(a.time));
+      saveLocal();
+    }
+    setDbStatus("☁️ Database: Supabase connected & synced", true);
+    syncAuthUI(); renderPublic();
+    if (session && !document.querySelector("#view-dashboard").hidden) renderDashboard();
+  } catch (err) {
+    console.warn("Supabase load failed, using local data", err);
+    setDbStatus("Database: local demo (Supabase unreachable)", false);
+  }
+}
+async function supabaseAuth(email, password, localUser) {
+  if (!sb) return false;
+  try {
+    let { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error && localUser) {
+      await sb.auth.signUp({ email, password });
+      ({ data, error } = await sb.auth.signInWithPassword({ email, password }));
+    }
+    return !error && !!data.user;
+  } catch { return false; }
 }
 
 /* ---------- WhatsApp / Gmail helpers ---------- */
@@ -337,9 +468,13 @@ document.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("clic
   $("#demoHint").textContent = `${b.dataset.demo}: ${d.email} / ${d.password} — now tap Sign In.`;
 }));
 
-function doLogin(email, password, msg) {
+async function doLogin(email, password, msg) {
   const user = db.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password);
   if (!user) { msg.textContent = "Invalid email or password. Please try again."; msg.className = "form-msg"; return false; }
+  if (sb) {
+    msg.textContent = "Signing in…"; msg.className = "form-msg good";
+    await supabaseAuth(email.trim().toLowerCase(), password, user);
+  }
   session = { id: user.id, name: user.name, email: user.email, role: user.role };
   sessionStorage.setItem("apexSession", JSON.stringify(session));
   msg.textContent = "";
@@ -767,7 +902,11 @@ paintStars();
 $("#scheduleSearch").addEventListener("input", renderSchedules);
 $("#scheduleSport").addEventListener("change", renderSchedules);
 $("#eventSearch").addEventListener("input", renderEvents);
-save();
+saveLocal();
 syncAuthUI();
 renderPublic();
-show("home");
+{
+  const hash = location.hash.replace("#", "");
+  show(["reviews", "events", "schedules", "announcements", "dashboard", "login"].includes(hash) ? hash : "home");
+}
+initSupabase();

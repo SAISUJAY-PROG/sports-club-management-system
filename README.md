@@ -79,3 +79,18 @@ passwords would be hashed, and role checks would also run on the server.
   cannot send WhatsApp/Gmail by itself without such a service/API keys.
 - Home page also has coaches, membership plans (Monthly ₹1,000 / Quarterly ₹2,700 /
   Yearly ₹9,600), top reviews and contact section.
+
+## v3 — contrasting design, pages, Supabase
+- New high-contrast design: white/light background, deep navy header and hero,
+  vivid orange buttons, yellow/green accents, strong borders and shadows.
+- Clear separate pages in the top menu and footer: Home Page (`index.html`),
+  **Login Page (`login.html`)**, Admin Login Page (`admin.html`), Reviews, Events, Training.
+- `login.html` is a full login page: sign in, create account, forgot password,
+  demo role buttons, WhatsApp/Gmail login alert, then go to dashboard.
+- **Supabase connected** via `supabase-config.js` + `supabase-schema.sql`:
+  tables `profiles, schedules, events, announcements, reviews, registrations,
+  attendance, payments, notifications, settings` with Row Level Security.
+  The website loads data from Supabase, syncs every change back, and uses
+  Supabase Auth for sign-in/sign-up (demo accounts are created in Auth on first login).
+  If Supabase is unreachable, the site falls back to local demo data so the demo never breaks.
+  Database status is shown in the footer / login page / admin page.

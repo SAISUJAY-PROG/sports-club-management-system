@@ -16,7 +16,8 @@
     <a href="#" data-nav="events">Events</a>
     <a href="#" data-nav="announcements">Announcements</a>
     <a href="#" data-nav="reviews">Reviews</a>
-    <a href="admin.html">Admin</a>
+    <a href="login.html">Login Page</a>
+    <a href="admin.html">Admin Login</a>
     <a href="#" data-nav="dashboard" id="dashLink" hidden>Dashboard</a>
     <button class="btn small" id="authBtn">Login</button>
   </nav>
@@ -31,7 +32,8 @@
         <h1>Members, training, events &amp; communication — in one place.</h1>
         <p class="lead">Apex Sports Club replaces registers, scattered calls and chat groups with a centralized system for members, coaches, admins and the club owner.</p>
         <div class="hero-actions">
-          <button class="btn big" id="heroLoginBtn">Login to your account</button>
+          <a class="btn big" href="login.html">Go to Login Page</a>
+          <button class="btn big ghost" id="heroLoginBtn">Quick Login Window</button>
           <button class="btn big ghost" data-nav="events">View upcoming events</button>
           <button class="btn big ghost" data-nav="reviews">⭐ Member reviews</button>
         </div>
@@ -221,6 +223,15 @@
 
 <footer>
   <p><strong>Apex Sports Club</strong> · Sports Club Management System</p>
+  <div class="page-links">
+    <a href="index.html">Home Page</a>
+    <a href="login.html">Login Page</a>
+    <a href="admin.html">Admin Login Page</a>
+    <a href="#" data-nav="reviews">Reviews Page</a>
+    <a href="#" data-nav="events">Events Page</a>
+    <a href="#" data-nav="schedules">Training Page</a>
+  </div>
+  <p><span class="db-status off" id="dbStatus">Database: checking…</span></p>
   <p>Team C3-3 — Safa (R25EJ127) · Sahana (R25EJ128) · Sai (R25EJ129) · Saksham (R25EJ130)</p>
 </footer>
 
@@ -266,6 +277,8 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

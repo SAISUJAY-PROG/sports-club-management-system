@@ -10,7 +10,9 @@
 <header class="topbar">
   <a class="brand" href="index.html"><span class="logo">A</span><span>Apex Sports Club<small>Admin Dashboard</small></span></a>
   <nav>
-    <a href="index.html">← Back to website</a>
+    <a href="index.html">Home Page</a>
+    <a href="login.html">Login Page</a>
+    <a href="admin.html">Admin Login</a>
     <button class="btn small" id="adminLogout" hidden>Logout</button>
   </nav>
 </header>
@@ -22,7 +24,8 @@
       <div class="auth-card">
         <div class="icon center">🛠️</div>
         <h2 class="auth-title center">Admin Login</h2>
-        <p class="hint center">Only admin and owner accounts can open this dashboard.</p>
+        <p class="hint center">Only admin and owner accounts can open this dashboard.<br>
+        <span class="db-status off" id="dbStatus">Database: checking…</span></p>
         <form id="adminLoginForm">
           <label>Admin name <span class="hint">(optional)</span><input id="adminName" placeholder="Your name"></label>
           <label>Email<input id="adminEmail" type="email" required placeholder="admin@apex.club"></label>
@@ -60,6 +63,8 @@
 </footer>
 
 <div class="toast" id="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>

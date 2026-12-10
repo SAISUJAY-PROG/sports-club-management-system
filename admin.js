@@ -52,6 +52,7 @@ $("#adminLoginForm").addEventListener("submit", (e) => {
   }
   toast(`Welcome, ${user.name}! Admin dashboard opened.`);
   render();
+
 });
 
 $("#adminLogout").addEventListener("click", () => {
@@ -145,3 +146,44 @@ document.addEventListener("click", (e) => {
 });
 
 render();
+/* Pull fresh data from Supabase when connected */
+(async () => {
+  const cfg = window.SUPABASE_CONFIG || {};
+  const el = $("#dbStatus");
+  if (!cfg.url || cfg.url.includes("YOUR-PROJECT") || !window.supabase) {
+    if (el) el.textContent = "Database: local demo (Supabase connecting…)";
+    return;
+  }
+  try {
+    const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+    const tables = ["profiles","schedules","events","announcements","reviews",
+                    "registrations","attendance","payments","notifications"];
+    const out = {};
+    for (const t of tables) {
+      const { data, error } = await sb.from(t).select("*");
+      if (error) throw error;
+      out[t] = data || [];
+    }
+    if (out.profiles.length) {
+      const localPw = Object.fromEntries(((db && db.users) || []).map((u) => [u.email.toLowerCase(), u.password]));
+      db = db || {};
+      db.users = out.profiles.map((r) => ({ ...r, password: localPw[r.email.toLowerCase()] ||
+        ({ "owner@apex.club": "owner123", "admin@apex.club": "admin123",
+           "coach@apex.club": "coach123", "member@apex.club": "member123" })[r.email.toLowerCase()] || "member123" }));
+      db.schedules = out.schedules;
+      db.events = out.events.map((r) => ({ ...r, date: r.event_date, desc: r.description, fee: +r.fee }));
+      db.announcements = out.announcements.map((r) => ({ ...r, date: r.posted_on, by: r.posted_by }));
+      db.reviews = out.reviews.map((r) => ({ ...r, text: r.body, date: r.review_date }));
+      db.registrations = out.registrations.map((r) => ({ id: r.id, eventId: r.event_id, memberId: r.member_id }));
+      db.attendance = out.attendance.map((r) => ({ id: r.id, scheduleId: r.schedule_id, memberId: r.member_id, date: r.att_date, present: r.present }));
+      db.payments = out.payments.map((r) => ({ ...r, memberId: r.member_id, amount: +r.amount, due: r.due_date }));
+      db.notifications = out.notifications.map((r) => ({ id: r.id, type: r.type, user: r.user_name, email: r.email, message: r.message, time: r.created_at }));
+      save();
+    }
+    if (el) { el.textContent = "☁️ Database: Supabase connected"; el.classList.remove("off"); }
+    render();
+  } catch (err) {
+    console.warn("Supabase load failed", err);
+    if (el) el.textContent = "Database: local demo (Supabase unreachable)";
+  }
+})();
