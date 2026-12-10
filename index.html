@@ -15,6 +15,8 @@
     <a href="#" data-nav="schedules">Training</a>
     <a href="#" data-nav="events">Events</a>
     <a href="#" data-nav="announcements">Announcements</a>
+    <a href="#" data-nav="reviews">Reviews</a>
+    <a href="admin.html">Admin</a>
     <a href="#" data-nav="dashboard" id="dashLink" hidden>Dashboard</a>
     <button class="btn small" id="authBtn">Login</button>
   </nav>
@@ -29,8 +31,9 @@
         <h1>Members, training, events &amp; communication — in one place.</h1>
         <p class="lead">Apex Sports Club replaces registers, scattered calls and chat groups with a centralized system for members, coaches, admins and the club owner.</p>
         <div class="hero-actions">
-          <button class="btn big" data-nav="login">Login to your account</button>
+          <button class="btn big" id="heroLoginBtn">Login to your account</button>
           <button class="btn big ghost" data-nav="events">View upcoming events</button>
+          <button class="btn big ghost" data-nav="reviews">⭐ Member reviews</button>
         </div>
         <div class="hero-stats" id="heroStats"></div>
       </div>
@@ -51,6 +54,65 @@
       <article class="card"><div class="icon">🧑‍🏫</div><h3>Coach</h3><p>View your sessions, see your members and mark attendance in seconds.</p></article>
       <article class="card"><div class="icon">🛠️</div><h3>Admin</h3><p>Manage members, create schedules and events, and post announcements for the whole club.</p></article>
       <article class="card"><div class="icon">👑</div><h3>Owner</h3><p>Track club numbers, staff, memberships and payments from one dashboard.</p></article>
+    </div>
+
+    <h2 class="section-title">Meet our <em>coaches</em></h2>
+    <div class="grid cards" id="coachesGrid"></div>
+
+    <h2 class="section-title">Membership <em>plans</em></h2>
+    <div class="grid cards">
+      <article class="card plan"><h3>Monthly</h3><p class="price">₹1,000<span>/month</span></p><p>✔ All training sessions<br>✔ Event registration<br>✔ Announcements<br>✔ Attendance tracking</p><button class="btn full" data-join="Monthly">Join Monthly</button></article>
+      <article class="card plan featured"><span class="badge green">Most popular</span><h3>Quarterly</h3><p class="price">₹2,700<span>/3 months</span></p><p>✔ Everything in Monthly<br>✔ Save ₹300<br>✔ Priority event entry<br>✔ Fitness assessment</p><button class="btn full" data-join="Quarterly">Join Quarterly</button></article>
+      <article class="card plan"><h3>Yearly</h3><p class="price">₹9,600<span>/year</span></p><p>✔ Everything in Quarterly<br>✔ Save ₹2,400<br>✔ Free club T-shirt<br>✔ Guest passes</p><button class="btn full" data-join="Yearly">Join Yearly</button></article>
+    </div>
+
+    <h2 class="section-title">Top member <em>reviews</em></h2>
+    <p class="lead" id="homeReviewSummary"></p>
+    <div class="grid cards" id="homeReviews"></div>
+    <p class="mt"><button class="btn ghost" data-nav="reviews">See all reviews &amp; add yours</button></p>
+
+    <h2 class="section-title">Contact the <em>club</em></h2>
+    <div class="grid cards">
+      <article class="card"><div class="icon">💬</div><h3>WhatsApp us</h3><p>Chat with the club office for membership, timings and events.</p><a class="btn ok-link" id="clubWhatsApp" target="_blank" rel="noopener">Open WhatsApp</a></article>
+      <article class="card"><div class="icon">✉️</div><h3>Email us</h3><p>Send your questions to the club office on Gmail.</p><a class="btn ghost ok-link" id="clubGmail" target="_blank" rel="noopener">Open Gmail</a></article>
+      <article class="card"><div class="icon">📍</div><h3>Visit us</h3><p>Apex Sports Club<br>Open daily 5:30 AM – 9:30 PM<br>Office: 9 AM – 6 PM</p></article>
+    </div>
+  </section>
+
+  <!-- REVIEWS -->
+  <section class="view" id="view-reviews" hidden>
+    <h2 class="section-title">Member <em>reviews</em></h2>
+    <p class="lead" id="reviewSummary"></p>
+    <div class="toolbar">
+      <select id="reviewFilter" aria-label="Filter reviews">
+        <option value="all">All reviews</option>
+        <option value="good">Good reviews (4–5 ★)</option>
+        <option value="average">Average reviews (3 ★)</option>
+        <option value="bad">Bad reviews (1–2 ★)</option>
+      </select>
+      <select id="reviewSort" aria-label="Sort reviews">
+        <option value="best">Best first — good up, bad down</option>
+        <option value="worst">Worst first — bad up, good down</option>
+        <option value="newest">Newest first</option>
+      </select>
+      <input type="search" id="reviewSearch" placeholder="Search reviews…">
+    </div>
+    <div class="grid cards" id="reviewGrid"></div>
+
+    <div class="panel mt-panel">
+      <h3>Add your review</h3>
+      <form id="reviewForm" class="form-grid">
+        <label>Your name<input id="rvName" required placeholder="Your name"></label>
+        <label>Sport<select id="rvSport"></select></label>
+        <label class="wide">Your rating
+          <span class="stars" id="rvStars">
+            <button type="button" data-star="1">★</button><button type="button" data-star="2">★</button><button type="button" data-star="3">★</button><button type="button" data-star="4">★</button><button type="button" data-star="5">★</button>
+          </span>
+          <span class="hint" id="rvStarHint">Tap to rate</span>
+        </label>
+        <label class="wide">Your review<textarea id="rvText" rows="3" required placeholder="How is your experience at Apex Sports Club?"></textarea></label>
+        <button class="btn wide" type="submit">Post Review</button>
+      </form>
     </div>
   </section>
 
@@ -90,6 +152,8 @@
           <label>Email<input id="loginEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
           <label>Password<input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Your password"></label>
           <button class="btn big full" type="submit">Sign In</button>
+          <p class="center"><a href="#" data-nav="forgot" class="link">Forgot password?</a></p>
+          <p class="hint center">After login you can send your login alert on WhatsApp and Gmail.</p>
           <p class="form-msg" id="loginMsg"></p>
         </form>
         <form id="registerForm" hidden>
@@ -115,6 +179,35 @@
     </div>
   </section>
 
+  <!-- FORGOT PASSWORD -->
+  <section class="view" id="view-forgot" hidden>
+    <div class="auth-wrap">
+      <div class="auth-card">
+        <h2 class="auth-title">Forgot password</h2>
+        <p class="hint">Enter your account email. We will generate a 6-digit reset code and give you WhatsApp and Gmail buttons to send it to yourself.</p>
+        <form id="forgotForm">
+          <label>Email<input id="forgotEmail" type="email" required placeholder="you@example.com"></label>
+          <button class="btn big full" type="submit">Send Reset Code</button>
+          <p class="form-msg" id="forgotMsg"></p>
+        </form>
+        <div id="resetBox" hidden>
+          <p class="demo-code">Demo reset code: <strong id="resetCodeShown"></strong><br><span class="hint">Shown here because this demo has no mail server. In production the code is sent by Gmail/WhatsApp only.</span></p>
+          <div class="demo-btns">
+            <a class="btn ok-link" id="resetWhatsApp" target="_blank" rel="noopener">💬 Send code on WhatsApp</a>
+            <a class="btn ghost ok-link" id="resetGmail" target="_blank" rel="noopener">✉️ Send code on Gmail</a>
+          </div>
+          <form id="resetForm" class="mt-form">
+            <label>Reset code<input id="resetCode" required pattern="[0-9]{6}" placeholder="6-digit code"></label>
+            <label>New password<input id="resetPassword" type="password" required minlength="6" placeholder="Minimum 6 characters"></label>
+            <button class="btn big full" type="submit">Set New Password</button>
+            <p class="form-msg" id="resetMsg"></p>
+          </form>
+        </div>
+        <p class="center"><a href="#" data-nav="login" class="link">← Back to sign in</a></p>
+      </div>
+    </div>
+  </section>
+
   <!-- DASHBOARD -->
   <section class="view" id="view-dashboard" hidden>
     <div class="dash-head">
@@ -130,6 +223,47 @@
   <p><strong>Apex Sports Club</strong> · Sports Club Management System</p>
   <p>Team C3-3 — Safa (R25EJ127) · Sahana (R25EJ128) · Sai (R25EJ129) · Saksham (R25EJ130)</p>
 </footer>
+
+<!-- LOGIN WINDOW (popup) -->
+<div class="modal-backdrop" id="loginModal" hidden>
+  <div class="modal" role="dialog" aria-label="Login window">
+    <button class="modal-close" data-close-modal aria-label="Close">✕</button>
+    <h2 class="auth-title">Login</h2>
+    <p class="hint">One login for member, coach, admin and owner.</p>
+    <form id="modalLoginForm">
+      <label>Email<input id="mLoginEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+      <label>Password<input id="mLoginPassword" type="password" required autocomplete="current-password" placeholder="Your password"></label>
+      <button class="btn big full" type="submit">Sign In</button>
+      <p class="form-msg" id="mLoginMsg"></p>
+    </form>
+    <p class="center"><a href="#" id="mForgot" class="link">Forgot password?</a> · <a href="#" id="mRegister" class="link">Create account</a></p>
+    <div class="demo-box">
+      <p><strong>Demo accounts</strong> — tap a role:</p>
+      <div class="demo-btns">
+        <button data-mdemo="owner">👑 Owner</button>
+        <button data-mdemo="admin">🛠️ Admin</button>
+        <button data-mdemo="coach">🧑‍🏫 Coach</button>
+        <button data-mdemo="member">🏃 Member</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN SUCCESS / WHATSAPP + GMAIL ALERT -->
+<div class="modal-backdrop" id="alertModal" hidden>
+  <div class="modal" role="dialog" aria-label="Login alert">
+    <button class="modal-close" data-close-modal aria-label="Close">✕</button>
+    <div class="icon center">✅</div>
+    <h2 class="auth-title center" id="alertTitle">Login successful</h2>
+    <p class="hint center" id="alertText"></p>
+    <div class="stack">
+      <a class="btn big full center-link" id="alertWhatsApp" target="_blank" rel="noopener">💬 Get this alert on WhatsApp</a>
+      <a class="btn big ghost full center-link" id="alertGmail" target="_blank" rel="noopener">✉️ Get this alert on Gmail</a>
+      <button class="btn big ghost full" data-close-modal>Go to my dashboard</button>
+    </div>
+    <p class="hint center">Tap WhatsApp/Gmail and press send — the message is ready-made. Fully automatic sending needs a WhatsApp Business API / mail server connected by the club (webhook setting is in the Admin/Owner dashboard).</p>
+  </div>
+</div>
 
 <div class="toast" id="toast" hidden></div>
 <script src="app.js"></script>

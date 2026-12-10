@@ -59,12 +59,33 @@ function seed() {
       { id: 5, memberId: 9, plan: "Quarterly", amount: 2700, status: "Paid", due: "2027-02-01" },
       { id: 6, memberId: 10, plan: "Monthly", amount: 1000, status: "Paid", due: "2027-01-02" },
     ],
+    reviews: [
+      { id: 1, name: "Safa", sport: "Badminton", rating: 5, text: "Best badminton coaching. Courts are clean and the coach gives personal attention.", date: "2026-12-06" },
+      { id: 2, name: "Sai Sujay", sport: "Football", rating: 5, text: "Morning football sessions are excellent. Schedule and event updates come on time.", date: "2026-12-07" },
+      { id: 3, name: "Sahana", sport: "Athletics", rating: 4, text: "Good track and structured training. Wish there were more evening batches.", date: "2026-12-05" },
+      { id: 4, name: "Saksham", sport: "Cricket", rating: 4, text: "Nice ground and match practice every Saturday. Booking nets can be faster.", date: "2026-12-04" },
+      { id: 5, name: "Divya Rao", sport: "Swimming", rating: 3, text: "Pool is good but weekend batches get crowded.", date: "2026-12-03" },
+      { id: 6, name: "Karthik M", sport: "Basketball", rating: 2, text: "Court lights were not working for two days. Management should fix faster.", date: "2026-12-02" },
+      { id: 7, name: "Anonymous Member", sport: "Football", rating: 1, text: "My event registration update came late last month.", date: "2026-12-01" },
+    ],
+    notifications: [],
+    settings: {
+      clubWhatsApp: "919845000002",
+      clubGmail: "apex.sportsclub@gmail.com",
+      webhookUrl: "",
+    },
   };
 }
 
 const KEY = "apexSportsClubDB";
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch { db = seed(); }
+/* Migration for browsers that saved the older version */
+{
+  const fresh = seed();
+  for (const k of Object.keys(fresh)) if (db[k] === undefined) db[k] = fresh[k];
+  db.settings = { ...fresh.settings, ...(db.settings || {}) };
+}
 let session = null;
 try { session = JSON.parse(sessionStorage.getItem("apexSession")); } catch { session = null; }
 
@@ -86,6 +107,47 @@ function toast(msg, err = false) {
   t._h = setTimeout(() => (t.hidden = true), 3200);
 }
 
+/* ---------- WhatsApp / Gmail helpers ---------- */
+const cleanPhone = (p) => {
+  let d = String(p || "").replace(/\D/g, "");
+  if (d.length === 10) d = "91" + d;
+  return d;
+};
+const waLink = (phone, text) => `https://wa.me/${cleanPhone(phone)}?text=${encodeURIComponent(text)}`;
+const gmailLink = (to, subject, body) =>
+  `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+function logNotification(type, user, message) {
+  db.notifications.unshift({ id: nextId(db.notifications), type, user: user.name, email: user.email,
+    message, time: new Date().toISOString() });
+  db.notifications = db.notifications.slice(0, 50);
+  save();
+}
+
+/* If the club connects a webhook (Make/Zapier/Twilio function etc.),
+   every login is POSTed there so WhatsApp/Gmail alerts can be sent automatically. */
+function fireWebhook(event, user) {
+  const url = (db.settings.webhookUrl || "").trim();
+  if (!url) return;
+  fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ event, club: "Apex Sports Club", name: user.name,
+      email: user.email, phone: user.phone, role: user.role, time: new Date().toISOString() }) })
+    .then(() => toast("Login alert sent to the connected WhatsApp/Gmail webhook."))
+    .catch(() => toast("Webhook alert could not be sent. Check the webhook URL in settings.", true));
+}
+
+function showLoginAlert(user) {
+  const time = new Date().toLocaleString("en-IN");
+  const message = `🏆 Apex Sports Club login alert\n\nHi ${user.name}, you logged in as ${user.role} on ${time}.\nIf this was not you, please contact the club office immediately.`;
+  logNotification("login", user, message);
+  fireWebhook("login", user);
+  $("#alertTitle").textContent = `Welcome, ${user.name}!`;
+  $("#alertText").textContent = `You logged in as ${user.role}. Get this login alert on your WhatsApp or Gmail:`;
+  $("#alertWhatsApp").href = waLink(user.phone, message);
+  $("#alertGmail").href = gmailLink(user.email, "Apex Sports Club — Login Alert", message);
+  $("#alertModal").hidden = false;
+}
+
 /* ---------- Navigation ---------- */
 function show(view) {
   if (view === "dashboard" && !session) view = "login";
@@ -99,7 +161,27 @@ document.addEventListener("click", (e) => {
   if (nav) { e.preventDefault(); show(nav.dataset.nav); }
 });
 $("#burger").addEventListener("click", () => $("#mainNav").classList.toggle("open"));
-$("#authBtn").addEventListener("click", () => show(session ? "dashboard" : "login"));
+$("#authBtn").addEventListener("click", () => session ? show("dashboard") : openLoginModal());
+$("#heroLoginBtn").addEventListener("click", () => session ? show("dashboard") : openLoginModal());
+function openLoginModal() { $("#loginModal").hidden = false; $("#mLoginEmail").focus(); }
+function closeModals() { $("#loginModal").hidden = true; $("#alertModal").hidden = true; }
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-close-modal]") || e.target.classList.contains("modal-backdrop")) closeModals();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModals(); });
+$("#mForgot").addEventListener("click", (e) => { e.preventDefault(); closeModals(); show("forgot"); });
+$("#mRegister").addEventListener("click", (e) => { e.preventDefault(); closeModals(); show("login"); setTab(false); });
+document.querySelectorAll("[data-mdemo]").forEach((b) => b.addEventListener("click", () => {
+  const d = DEMO[b.dataset.mdemo];
+  $("#mLoginEmail").value = d.email;
+  $("#mLoginPassword").value = d.password;
+  $("#mLoginMsg").textContent = `${b.dataset.mdemo}: ${d.email} / ${d.password} — tap Sign In.`;
+  $("#mLoginMsg").className = "form-msg good";
+}));
+document.querySelectorAll("[data-join]").forEach((b) => b.addEventListener("click", () => {
+  show("login"); setTab(false);
+  toast(`Create your member account to join the ${b.dataset.join} plan.`);
+}));
 
 function syncAuthUI() {
   $("#dashLink").hidden = !session;
@@ -160,7 +242,82 @@ function renderAnnouncements() {
         <h3>${esc(a.title)}</h3><p>${esc(a.body)}</p><p class="hint">Posted by ${esc(a.by)}</p></article>`).join("")
     : `<p class="empty">No announcements yet.</p>`;
 }
-function renderPublic() { renderHome(); renderSchedules(); renderEvents(); renderAnnouncements(); }
+/* ---------- Reviews: good up, bad down ---------- */
+const starHtml = (r) => `<span class="review-stars">${"★".repeat(r)}<span class="off">${"★".repeat(5 - r)}</span></span>`;
+function reviewCard(r) {
+  const tag = r.rating >= 4 ? `<span class="badge green">Good review</span>`
+    : r.rating === 3 ? `<span class="badge">Average</span>` : `<span class="badge red">Bad review</span>`;
+  return `<article class="card">${tag}<h3>${esc(r.name)}</h3>
+    <p>${starHtml(r.rating)} <strong>${r.rating}/5</strong></p>
+    <p>${esc(r.text)}</p>
+    <p class="hint">${esc(r.sport)} · ${fmtDate(r.date)}</p></article>`;
+}
+function reviewSummaryText() {
+  if (!db.reviews.length) return "No reviews yet.";
+  const avg = db.reviews.reduce((s, r) => s + r.rating, 0) / db.reviews.length;
+  const good = db.reviews.filter((r) => r.rating >= 4).length;
+  const bad = db.reviews.filter((r) => r.rating <= 2).length;
+  return `⭐ ${avg.toFixed(1)} average from ${db.reviews.length} reviews · ${good} good · ${bad} bad. Good reviews are shown first, bad reviews go down.`;
+}
+function sortedReviews(list, mode) {
+  const arr = [...list];
+  if (mode === "worst") arr.sort((a, b) => a.rating - b.rating || b.date.localeCompare(a.date));
+  else if (mode === "newest") arr.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  else arr.sort((a, b) => b.rating - a.rating || b.date.localeCompare(a.date)); // best first
+  return arr;
+}
+function renderReviews() {
+  const filter = $("#reviewFilter").value, sort = $("#reviewSort").value;
+  const q = $("#reviewSearch").value.toLowerCase();
+  let list = db.reviews.filter((r) =>
+    (filter === "all" || (filter === "good" && r.rating >= 4) ||
+     (filter === "average" && r.rating === 3) || (filter === "bad" && r.rating <= 2)) &&
+    (r.name + r.sport + r.text).toLowerCase().includes(q));
+  list = sortedReviews(list, sort);
+  $("#reviewSummary").textContent = reviewSummaryText();
+  $("#reviewGrid").innerHTML = list.length ? list.map(reviewCard).join("")
+    : `<p class="empty">No reviews match this filter.</p>`;
+  $("#homeReviewSummary").textContent = reviewSummaryText();
+  $("#homeReviews").innerHTML = sortedReviews(db.reviews, "best").slice(0, 3).map(reviewCard).join("");
+}
+let chosenRating = 5;
+function paintStars() {
+  document.querySelectorAll("#rvStars button").forEach((b) =>
+    b.classList.toggle("on", +b.dataset.star <= chosenRating));
+  $("#rvStarHint").textContent = chosenRating + " / 5 stars";
+}
+document.querySelectorAll("#rvStars button").forEach((b) =>
+  b.addEventListener("click", () => { chosenRating = +b.dataset.star; paintStars(); }));
+$("#reviewForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  db.reviews.unshift({ id: nextId(db.reviews), name: $("#rvName").value.trim(),
+    sport: $("#rvSport").value, rating: chosenRating, text: $("#rvText").value.trim(),
+    date: new Date().toISOString().slice(0, 10) });
+  save(); e.target.reset(); chosenRating = 5; paintStars();
+  $("#reviewFilter").value = "all"; $("#reviewSort").value = "best";
+  renderReviews();
+  toast("Thank you! Your review is posted — good reviews come up first.");
+});
+
+function renderCoachesAndContact() {
+  $("#coachesGrid").innerHTML = coaches().map((c) => {
+    const sessions = db.schedules.filter((s) => s.coach === c.name).length;
+    const count = members().filter((m) => m.sport === c.sport).length;
+    return `<article class="card"><div class="icon">🧑‍🏫</div><h3>${esc(c.name)}</h3>
+      <p><span class="badge">${esc(c.sport)} Coach</span></p>
+      <p>${sessions} sessions/week · ${count} members</p>
+      <a class="btn ghost ok-link" target="_blank" rel="noopener" href="${waLink(c.phone, `Hi Coach ${c.name}, I want to know about ${c.sport} training at Apex Sports Club.`)}">💬 WhatsApp Coach</a></article>`;
+  }).join("");
+  $("#clubWhatsApp").href = waLink(db.settings.clubWhatsApp,
+    "Hi Apex Sports Club, I want to know about membership, training timings and events.");
+  $("#clubGmail").href = gmailLink(db.settings.clubGmail,
+    "Apex Sports Club enquiry", "Hi Apex Sports Club,\n\nI want to know about membership, training timings and events.\n\nThank you.");
+}
+
+function renderPublic() {
+  renderHome(); renderSchedules(); renderEvents(); renderAnnouncements();
+  renderReviews(); renderCoachesAndContact();
+}
 
 /* ---------- Auth ---------- */
 function setTab(login) {
@@ -180,20 +337,65 @@ document.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("clic
   $("#demoHint").textContent = `${b.dataset.demo}: ${d.email} / ${d.password} — now tap Sign In.`;
 }));
 
-$("#loginForm").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const email = $("#loginEmail").value.trim().toLowerCase();
-  const user = db.users.find((u) => u.email.toLowerCase() === email && u.password === $("#loginPassword").value);
-  const msg = $("#loginMsg");
-  if (!user) { msg.textContent = "Invalid email or password. Please try again."; msg.className = "form-msg"; return; }
-  const typedName = $("#loginName").value.trim();
-  if (typedName) { user.name = typedName; save(); }
+function doLogin(email, password, msg) {
+  const user = db.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password);
+  if (!user) { msg.textContent = "Invalid email or password. Please try again."; msg.className = "form-msg"; return false; }
   session = { id: user.id, name: user.name, email: user.email, role: user.role };
   sessionStorage.setItem("apexSession", JSON.stringify(session));
   msg.textContent = "";
+  closeModals();
   syncAuthUI(); renderPublic();
-  toast(`Welcome, ${user.name}! Logged in as ${user.role}.`);
   show("dashboard");
+  showLoginAlert(user);   // WhatsApp + Gmail login alert window
+  return true;
+}
+$("#loginForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const typedName = $("#loginName").value.trim();
+  const email = $("#loginEmail").value.trim().toLowerCase();
+  const user = db.users.find((u) => u.email.toLowerCase() === email);
+  if (typedName && user && user.password === $("#loginPassword").value) { user.name = typedName; save(); }
+  doLogin(email, $("#loginPassword").value, $("#loginMsg"));
+});
+$("#modalLoginForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  doLogin($("#mLoginEmail").value, $("#mLoginPassword").value, $("#mLoginMsg"));
+});
+
+/* ---------- Forgot password ---------- */
+let pendingReset = null; // { email, code }
+$("#forgotForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const email = $("#forgotEmail").value.trim().toLowerCase();
+  const user = db.users.find((u) => u.email.toLowerCase() === email);
+  const msg = $("#forgotMsg");
+  if (!user) { msg.textContent = "No account found with this email."; msg.className = "form-msg"; return; }
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  pendingReset = { email, code };
+  const text = `🏆 Apex Sports Club password reset\n\nHi ${user.name}, your reset code is ${code}. It is valid for this session only. If you did not request this, ignore this message.`;
+  $("#resetCodeShown").textContent = code;
+  $("#resetWhatsApp").href = waLink(user.phone, text);
+  $("#resetGmail").href = gmailLink(user.email, "Apex Sports Club — Password Reset Code", text);
+  $("#resetBox").hidden = false;
+  msg.textContent = "Reset code generated. Send it to yourself on WhatsApp/Gmail, then enter it below.";
+  msg.className = "form-msg good";
+  logNotification("password-reset", user, text);
+});
+$("#resetForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const msg = $("#resetMsg");
+  if (!pendingReset || $("#resetCode").value.trim() !== pendingReset.code) {
+    msg.textContent = "Wrong reset code. Please check and try again."; msg.className = "form-msg"; return;
+  }
+  const user = db.users.find((u) => u.email.toLowerCase() === pendingReset.email);
+  user.password = $("#resetPassword").value;
+  save();
+  pendingReset = null;
+  $("#resetBox").hidden = true;
+  e.target.reset();
+  toast("Password changed successfully. Please sign in with your new password.");
+  show("login"); setTab(true);
+  $("#loginEmail").value = user.email;
 });
 
 $("#registerForm").addEventListener("submit", (e) => {
@@ -255,6 +457,46 @@ function renderDashboard() {
   $("#dashRole").textContent = session.role + " dashboard";
   $("#dashTitle").textContent = "Welcome, " + session.name;
   ({ member: memberDash, coach: coachDash, admin: adminDash, owner: ownerDash })[session.role]();
+  if (session.role === "admin" || session.role === "owner") appendIntegrationPanel();
+}
+
+/* WhatsApp/Gmail connection settings + notification log (admin & owner) */
+function appendIntegrationPanel() {
+  const s = db.settings;
+  $("#dashContent").insertAdjacentHTML("beforeend", `
+    <div class="panel"><h3>💬 WhatsApp &amp; ✉️ Gmail connection</h3>
+      <p class="hint">Login alerts and password-reset codes are ready-made messages the user sends on WhatsApp/Gmail.
+      For fully automatic sending, connect a webhook (Make / Zapier / Twilio function) — every login will be sent to it.</p>
+      <form id="settingsForm" class="form-grid">
+        <label>Club WhatsApp number<input id="setWhatsApp" value="${esc(s.clubWhatsApp)}" placeholder="919876543210"></label>
+        <label>Club Gmail<input id="setGmail" type="email" value="${esc(s.clubGmail)}" placeholder="club@gmail.com"></label>
+        <label class="wide">Automatic alert webhook URL (optional)<input id="setWebhook" value="${esc(s.webhookUrl)}" placeholder="https://hook.example.com/..."></label>
+        <button class="btn wide" type="submit">Save Connection Settings</button>
+      </form>
+      <div class="demo-btns mt-form">
+        <a class="btn ok-link" target="_blank" rel="noopener" href="${waLink(s.clubWhatsApp, "Hi Apex Sports Club, this is a test message from the website.")}">💬 Test WhatsApp</a>
+        <a class="btn ghost ok-link" target="_blank" rel="noopener" href="${gmailLink(s.clubGmail, "Apex Sports Club — Test", "This is a test email from the Apex Sports Club website.")}">✉️ Test Gmail</a>
+        <a class="btn ghost ok-link" href="admin.html">🛠️ Open Admin Dashboard page</a>
+      </div>
+    </div>
+    <div class="panel"><h3>Notification log</h3>
+      ${table(["Type", "User", "Time"], db.notifications.slice(0, 10).map((n) =>
+        `<tr><td><span class="badge">${esc(n.type)}</span></td><td>${esc(n.user)}<br><span class="hint">${esc(n.email)}</span></td>
+         <td>${new Date(n.time).toLocaleString("en-IN")}</td></tr>`))}
+    </div>
+    <div class="panel"><h3>Reviews (${db.reviews.length}) — good first, bad down</h3>
+      ${table(["Rating", "Review", ""], sortedReviews(db.reviews, "best").map((r) =>
+        `<tr><td>${starHtml(r.rating)} ${r.rating}/5</td>
+         <td><strong>${esc(r.name)}</strong> · ${esc(r.sport)}<br>${esc(r.text)}</td>
+         <td><button class="btn danger" data-del-review="${r.id}">Delete</button></td></tr>`))}
+    </div>`);
+  $("#settingsForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    db.settings = { clubWhatsApp: cleanPhone($("#setWhatsApp").value),
+      clubGmail: $("#setGmail").value.trim(), webhookUrl: $("#setWebhook").value.trim() };
+    save(); renderPublic();
+    toast("WhatsApp/Gmail connection settings saved.");
+  });
 }
 
 function memberDash() {
@@ -506,6 +748,7 @@ document.addEventListener("click", (e) => {
     db.registrations = db.registrations.filter((r) => r.eventId !== id);
   }, "Event deleted.")) return;
   if (del("del-announcement", (id) => { db.announcements = db.announcements.filter((a) => a.id !== id); }, "Announcement deleted.")) return;
+  if (del("del-review", (id) => { db.reviews = db.reviews.filter((r) => r.id !== id); }, "Review deleted.")) return;
   const pay = e.target.closest("[data-pay]");
   if (pay) {
     const p = db.payments.find((x) => x.id === +pay.dataset.pay);
@@ -516,6 +759,11 @@ document.addEventListener("click", (e) => {
 /* ---------- Init ---------- */
 $("#scheduleSport").innerHTML = `<option value="">All sports</option>` + SPORTS.map((s) => `<option>${s.name}</option>`).join("");
 $("#regSport").innerHTML = SPORTS.map((s) => `<option>${s.name}</option>`).join("");
+$("#rvSport").innerHTML = SPORTS.map((s) => `<option>${s.name}</option>`).join("");
+$("#reviewFilter").addEventListener("change", renderReviews);
+$("#reviewSort").addEventListener("change", renderReviews);
+$("#reviewSearch").addEventListener("input", renderReviews);
+paintStars();
 $("#scheduleSearch").addEventListener("input", renderSchedules);
 $("#scheduleSport").addEventListener("change", renderSchedules);
 $("#eventSearch").addEventListener("input", renderEvents);

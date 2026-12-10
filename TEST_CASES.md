@@ -32,3 +32,12 @@ Run each case on the website and mark the actual result. Do not mark Pass withou
 Testing types used: functional (black-box) testing per user role, authentication
 testing, authorization/role-access testing, form validation testing, and
 database/persistence testing.
+| TC-25 | Login window | Click Login in top bar | Login popup window opens; demo role buttons fill email/password | |
+| TC-26 | Admin page | Open admin.html, login as member | "Access denied" — dashboard does not open | |
+| TC-27 | Admin page | Open admin.html, login as admin | Admin dashboard with stats, members, reviews, notification log | |
+| TC-28 | Reviews | Open Reviews page (default sort) | 5★ reviews on top, 1★ reviews at the bottom | |
+| TC-29 | Reviews | Filter "Bad reviews (1–2 ★)" | Only 1–2 star reviews shown | |
+| TC-30 | Reviews | Add a 5-star review | Review posted and appears near the top; average updates | |
+| TC-31 | Forgot password | Enter member email, get code, set new password | Password changed; login works with new password, old fails | |
+| TC-32 | WhatsApp/Gmail | Login as any role | Login-alert window with WhatsApp and Gmail buttons (message pre-filled) | |
+| TC-33 | WhatsApp/Gmail | Admin saves club WhatsApp/Gmail in settings | Home-page contact buttons use the saved number/email | |

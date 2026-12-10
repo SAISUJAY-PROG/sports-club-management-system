@@ -56,3 +56,26 @@ staff added by the owner get `coach123` / `admin123`.
 This demo stores data in localStorage to run anywhere without a server.
 In production the same tables (`schema.sql`) would live in MySQL/PostgreSQL,
 passwords would be hashed, and role checks would also run on the server.
+
+## New features (v2)
+- **Login window:** clicking Login opens a popup login window (demo role buttons inside).
+- **Admin page:** `admin.html` — separate admin login page + admin dashboard
+  (members, schedules, events, registrations, reviews, notification log).
+  Only admin/owner accounts can open it; member/coach accounts get "Access denied".
+- **Reviews:** public Reviews page with star ratings. Default order is
+  **good reviews up, bad reviews down**; filter by Good (4–5★) / Average (3★) /
+  Bad (1–2★), sort Best/Worst/Newest, search, average rating, add your own review.
+  Admin/owner can delete reviews from their dashboard.
+- **Forgot password:** generates a 6-digit reset code with WhatsApp and Gmail
+  buttons to send the code to yourself, then set a new password.
+  (Demo shows the code on screen because there is no mail server.)
+- **WhatsApp + Gmail login alert:** after every login, a window appears with
+  ready-made "Get this alert on WhatsApp" and "Get this alert on Gmail" buttons.
+  Club contact buttons and coach WhatsApp buttons are on the home page.
+  Admin/Owner dashboard has WhatsApp/Gmail connection settings and a notification log.
+- **Fully automatic alerts:** paste a webhook URL (Make/Zapier/Twilio function)
+  in Admin/Owner → WhatsApp & Gmail connection. Every login is then POSTed to it,
+  and that service sends the actual WhatsApp/Gmail message. A static website
+  cannot send WhatsApp/Gmail by itself without such a service/API keys.
+- Home page also has coaches, membership plans (Monthly ₹1,000 / Quarterly ₹2,700 /
+  Yearly ₹9,600), top reviews and contact section.

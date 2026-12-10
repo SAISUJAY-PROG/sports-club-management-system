@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Login — Apex Sports Club</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="logo">A</span><span>Apex Sports Club<small>Admin Dashboard</small></span></a>
+  <nav>
+    <a href="index.html">← Back to website</a>
+    <button class="btn small" id="adminLogout" hidden>Logout</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ADMIN LOGIN -->
+  <section id="adminLoginView">
+    <div class="auth-wrap">
+      <div class="auth-card">
+        <div class="icon center">🛠️</div>
+        <h2 class="auth-title center">Admin Login</h2>
+        <p class="hint center">Only admin and owner accounts can open this dashboard.</p>
+        <form id="adminLoginForm">
+          <label>Admin name <span class="hint">(optional)</span><input id="adminName" placeholder="Your name"></label>
+          <label>Email<input id="adminEmail" type="email" required placeholder="admin@apex.club"></label>
+          <label>Password<input id="adminPassword" type="password" required placeholder="Your password"></label>
+          <button class="btn big full" type="submit">Login to Admin Dashboard</button>
+          <p class="form-msg" id="adminMsg"></p>
+        </form>
+        <div class="demo-box">
+          <p><strong>Demo admin:</strong> admin@apex.club / admin123<br>
+          <strong>Demo owner:</strong> owner@apex.club / owner123</p>
+          <div class="demo-btns">
+            <button data-ademo="admin">🛠️ Fill Admin</button>
+            <button data-ademo="owner">👑 Fill Owner</button>
+          </div>
+          <p class="center"><a class="link" href="index.html">Forgot password? Use the website login page</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN DASHBOARD -->
+  <section id="adminDashView" hidden>
+    <div class="dash-head">
+      <div><p class="kicker">Admin dashboard</p><h2 id="adminTitle">Welcome</h2></div>
+      <a class="btn ghost" href="index.html">View website</a>
+    </div>
+    <div class="grid stats" id="adminStats"></div>
+    <div id="adminContent"></div>
+  </section>
+</main>
+
+<footer>
+  <p><strong>Apex Sports Club</strong> · Admin Dashboard</p>
+  <p>Team C3-3 — Safa (R25EJ127) · Sahana (R25EJ128) · Sai (R25EJ129) · Saksham (R25EJ130)</p>
+</footer>
+
+<div class="toast" id="toast" hidden></div>
+<script src="admin.js"></script>
+</body>
+</html>
