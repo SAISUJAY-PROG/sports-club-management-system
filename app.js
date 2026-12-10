@@ -448,6 +448,34 @@ function renderCoachesAndContact() {
 function renderPublic() {
   renderHome(); renderSchedules(); renderEvents(); renderAnnouncements();
   renderReviews(); renderCoachesAndContact();
+  setupReveal();
+}
+
+/* ---------- Animation: ticker + scroll reveal ---------- */
+{
+  const items = ["⚽ Football", "🏏 Cricket", "🏸 Badminton", "🏀 Basketball",
+    "🏃 Athletics", "🏊 Swimming", "🏆 Inter-Club Football Cup — 20 Dec",
+    "⭐ Good reviews first", "💬 WhatsApp alerts", "☁️ Powered by Supabase"];
+  const track = document.querySelector("#tickerTrack");
+  if (track) track.innerHTML = [...items, ...items]
+    .map((t) => `<span>${t.split(" ").slice(0, 1).join("")} <b>${t.split(" ").slice(1).join(" ")}</b></span>`).join("");
+}
+let revealObserver = null;
+function setupReveal() {
+  const els = document.querySelectorAll(".card, .panel, .stat-card, .section-title");
+  if (!("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("in-view")); return; }
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((en, i) => {
+        if (en.isIntersecting) {
+          en.target.style.transitionDelay = Math.min(i * 60, 300) + "ms";
+          en.target.classList.add("in-view");
+          revealObserver.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.08 });
+  }
+  els.forEach((e) => { if (!e.classList.contains("in-view")) { e.classList.add("reveal"); revealObserver.observe(e); } });
 }
 
 /* ---------- Auth ---------- */

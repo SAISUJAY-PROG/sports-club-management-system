@@ -94,3 +94,10 @@ passwords would be hashed, and role checks would also run on the server.
   Supabase Auth for sign-in/sign-up (demo accounts are created in Auth on first login).
   If Supabase is unreachable, the site falls back to local demo data so the demo never breaks.
   Database status is shown in the footer / login page / admin page.
+
+## v4 — animated lively theme
+Light sky-blue/lavender/peach animated gradient background (replacing snuff),
+animated navy→violet→pink→orange hero, floating sports icons, scrolling
+sports ticker, hover lift/tilt on cards, button shine sweep, nav underline
+animation, icon wiggle, scroll-reveal cards, glowing featured plan.
+Respects prefers-reduced-motion.
