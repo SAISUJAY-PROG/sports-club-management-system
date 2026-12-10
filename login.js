@@ -13,15 +13,15 @@ try { db = JSON.parse(localStorage.getItem(KEY)); } catch { db = null; }
 const saveDb = () => { if (db) localStorage.setItem(KEY, JSON.stringify(db)); };
 
 /* Supabase client (only when real config is present) */
+const FALLBACK_SUPABASE = { url: "https://grdlmrilmjofgkqgbcbv.supabase.co", anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdyZGxtcmlsbWpvZmdrcWdiY2J2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4Njg4MDksImV4cCI6MjExMjQ0NDgwOX0.eU-jmVUdc7p4F6VDJL_STT6czP23kdLTOjV9vxe83jQ" };
+const validCfg = (c) => c && c.url && !c.url.includes("YOUR-PROJECT") && c.anonKey && !c.anonKey.includes("YOUR-");
 let sb = null;
-const cfg = window.SUPABASE_CONFIG || {};
-if (cfg.url && !cfg.url.includes("YOUR-PROJECT") && window.supabase) {
-  sb = window.supabase.createClient(cfg.url, cfg.anonKey);
-}
+const cfg = validCfg(window.SUPABASE_CONFIG) ? window.SUPABASE_CONFIG : FALLBACK_SUPABASE;
+if (window.supabase) sb = window.supabase.createClient(cfg.url, cfg.anonKey);
 function setDbStatus() {
   const el = $("#dbStatus");
   if (sb) { el.textContent = "☁️ Database: Supabase connected"; el.classList.remove("off"); }
-  else { el.textContent = "Database: local demo (Supabase connecting…)"; el.classList.add("off"); }
+  else { el.textContent = "☁️ Connecting to Supabase…"; el.classList.add("off"); }
 }
 setDbStatus();
 

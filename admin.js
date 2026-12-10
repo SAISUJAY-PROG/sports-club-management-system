@@ -148,10 +148,13 @@ document.addEventListener("click", (e) => {
 render();
 /* Pull fresh data from Supabase when connected */
 (async () => {
-  const cfg = window.SUPABASE_CONFIG || {};
+const FALLBACK_SUPABASE = { url: "https://grdlmrilmjofgkqgbcbv.supabase.co", anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdyZGxtcmlsbWpvZmdrcWdiY2J2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4Njg4MDksImV4cCI6MjExMjQ0NDgwOX0.eU-jmVUdc7p4F6VDJL_STT6czP23kdLTOjV9vxe83jQ" };
+const validCfg = (c) => c && c.url && !c.url.includes("YOUR-PROJECT") && c.anonKey && !c.anonKey.includes("YOUR-");
+  const cfg = validCfg(window.SUPABASE_CONFIG) ? window.SUPABASE_CONFIG : FALLBACK_SUPABASE;
   const el = $("#dbStatus");
-  if (!cfg.url || cfg.url.includes("YOUR-PROJECT") || !window.supabase) {
-    if (el) el.textContent = "Database: local demo (Supabase connecting…)";
+  if (el) el.textContent = "☁️ Connecting to Supabase…";
+  if (!window.supabase) {
+    if (el) el.textContent = "Supabase library not loaded — refresh the page";
     return;
   }
   try {
@@ -184,6 +187,6 @@ render();
     render();
   } catch (err) {
     console.warn("Supabase load failed", err);
-    if (el) el.textContent = "Database: local demo (Supabase unreachable)";
+    if (el) el.textContent = "Supabase not reachable — using local demo data";
   }
 })();

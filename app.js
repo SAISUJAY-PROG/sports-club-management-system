@@ -118,12 +118,12 @@ function toast(msg, err = false) {
 }
 
 /* ---------- Supabase connection (cloud database + auth) ---------- */
+const FALLBACK_SUPABASE = { url: "https://grdlmrilmjofgkqgbcbv.supabase.co", anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdyZGxtcmlsbWpvZmdrcWdiY2J2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4Njg4MDksImV4cCI6MjExMjQ0NDgwOX0.eU-jmVUdc7p4F6VDJL_STT6czP23kdLTOjV9vxe83jQ" };
+const validCfg = (c) => c && c.url && !c.url.includes("YOUR-PROJECT") && c.anonKey && !c.anonKey.includes("YOUR-");
 let sb = null;
 {
-  const cfg = window.SUPABASE_CONFIG || {};
-  if (cfg.url && !cfg.url.includes("YOUR-PROJECT") && window.supabase) {
-    sb = window.supabase.createClient(cfg.url, cfg.anonKey);
-  }
+  const cfg = validCfg(window.SUPABASE_CONFIG) ? window.SUPABASE_CONFIG : FALLBACK_SUPABASE;
+  if (window.supabase) sb = window.supabase.createClient(cfg.url, cfg.anonKey);
 }
 function setDbStatus(text, ok) {
   const el = document.querySelector("#dbStatus");
@@ -202,7 +202,7 @@ async function syncToSupabase() {
   } finally { sbSyncing = false; }
 }
 async function initSupabase() {
-  if (!sb) { setDbStatus("Database: local demo (Supabase connecting…)", false); return; }
+  if (!sb) { setDbStatus("☁️ Connecting to Supabase…", false); return; }
   try {
     const results = await Promise.all(Object.keys(SB_TABLES).map(async (table) => {
       const { data, error } = await sb.from(table).select("*");
@@ -223,7 +223,7 @@ async function initSupabase() {
     if (session && !document.querySelector("#view-dashboard").hidden) renderDashboard();
   } catch (err) {
     console.warn("Supabase load failed, using local data", err);
-    setDbStatus("Database: local demo (Supabase unreachable)", false);
+    setDbStatus("Supabase not reachable — using local demo data", false);
   }
 }
 async function supabaseAuth(email, password, localUser) {
